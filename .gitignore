@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+# test outputs and anything from a local RVC install
+TEMP/
+*.wav
+assets/weights/
+logs/
+configs/inuse/
+runtime/

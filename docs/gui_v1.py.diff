@@ -1,0 +1,177 @@
+diff --git a/gui_v1.py b/gui_v1.py
+index c5e7179..55aae54 100644
+--- a/gui_v1.py
++++ b/gui_v1.py
+@@ -83,6 +83,7 @@ if __name__ == "__main__":
+ 
+     import librosa
+     from tools.torchgate import TorchGate
++    from tools.speech_gate import SpeechGate
+     import numpy as np
+     import FreeSimpleGUI as sg
+     import sounddevice as sd
+@@ -125,6 +126,10 @@ if __name__ == "__main__":
+             self.I_noise_reduce: bool = False
+             self.O_noise_reduce: bool = False
+             self.use_pv: bool = False
++            # Speech gate: mute converted output while Silero VAD hears no speech
++            self.use_vad: bool = True
++            self.vad_threshold: float = 0.5
++            self.vad_hold: int = 300  # ms
+             self.rms_mix_rate: float = 0.0
+             self.index_rate: float = 0.0
+             self.n_cpu: int = min(n_cpu, 4)
+@@ -210,6 +215,9 @@ if __name__ == "__main__":
+                         "f0method": "rmvpe",
+                         "use_jit": False,
+                         "use_pv": False,
++                        "use_vad": True,
++                        "vad_threshold": 0.5,
++                        "vad_hold": 300,
+                     }
+                     data["sr_model"] = data["sr_type"] == "sr_model"
+                     data["sr_device"] = data["sr_type"] == "sr_device"
+@@ -376,6 +384,39 @@ if __name__ == "__main__":
+                                     enable_events=True,
+                                 ),
+                             ],
++                            [
++                                sg.Checkbox(
++                                    i18n("Speech gate (VAD)"),
++                                    key="use_vad",
++                                    default=data.get("use_vad", True),
++                                    enable_events=True,
++                                    tooltip=i18n(
++                                        "Mutes the converted voice while no human speech is detected "
++                                        "(clicks, wind, noise in pauses). Speech itself is not filtered."
++                                    ),
++                                ),
++                                sg.Text(i18n("VAD threshold")),
++                                sg.Slider(
++                                    range=(0.1, 0.9),
++                                    key="vad_threshold",
++                                    resolution=0.05,
++                                    orientation="h",
++                                    default_value=data.get("vad_threshold", 0.5),
++                                    enable_events=True,
++                                    size=(12, 15),
++                                ),
++                            ],
++                            [
++                                sg.Text(i18n("VAD hold (ms)")),
++                                sg.Slider(
++                                    range=(50, 1000),
++                                    key="vad_hold",
++                                    resolution=10,
++                                    orientation="h",
++                                    default_value=data.get("vad_hold", 300),
++                                    enable_events=True,
++                                ),
++                            ],
+                             [
+                                 sg.Text(i18n("音高算法")),
+                                 sg.Radio(
+@@ -526,6 +567,8 @@ if __name__ == "__main__":
+                     sg.Text("0", key="delay_time"),
+                     sg.Text(i18n("推理时间(ms):")),
+                     sg.Text("0", key="infer_time"),
++                    sg.Text("VAD:"),
++                    sg.Text("-", key="vad_state", size=(16, 1)),
+                 ],
+             ]
+             self.window = sg.Window("RVC - GUI", layout=layout, finalize=True)
+@@ -589,6 +632,9 @@ if __name__ == "__main__":
+                             # "use_jit": values["use_jit"],
+                             "use_jit": False,
+                             "use_pv": values["use_pv"],
++                            "use_vad": values["use_vad"],
++                            "vad_threshold": values["vad_threshold"],
++                            "vad_hold": values["vad_hold"],
+                             "f0method": ["pm", "harvest", "crepe", "rmvpe", "fcpe"][
+                                 [
+                                     values["pm"],
+@@ -646,6 +692,13 @@ if __name__ == "__main__":
+                     self.gui_config.O_noise_reduce = values["O_noise_reduce"]
+                 elif event == "use_pv":
+                     self.gui_config.use_pv = values["use_pv"]
++                elif event == "use_vad":
++                    self.gui_config.use_vad = values["use_vad"]
++                elif event in ["vad_threshold", "vad_hold"]:
++                    self.gui_config.vad_threshold = values["vad_threshold"]
++                    self.gui_config.vad_hold = values["vad_hold"]
++                    if hasattr(self, "vad"):
++                        self.vad.set_params(values["vad_threshold"], values["vad_hold"])
+                 elif event in ["vc", "im"]:
+                     self.function = event
+                 elif event == "stop_vc" or event != "start_vc":
+@@ -690,6 +743,9 @@ if __name__ == "__main__":
+             self.gui_config.I_noise_reduce = values["I_noise_reduce"]
+             self.gui_config.O_noise_reduce = values["O_noise_reduce"]
+             self.gui_config.use_pv = values["use_pv"]
++            self.gui_config.use_vad = values["use_vad"]
++            self.gui_config.vad_threshold = values["vad_threshold"]
++            self.gui_config.vad_hold = values["vad_hold"]
+             self.gui_config.rms_mix_rate = values["rms_mix_rate"]
+             self.gui_config.index_rate = values["index_rate"]
+             self.gui_config.n_cpu = values["n_cpu"]
+@@ -813,6 +869,14 @@ if __name__ == "__main__":
+             self.tg = TorchGate(
+                 sr=self.gui_config.samplerate, n_fft=4 * self.zc, prop_decrease=0.9
+             ).to(self.config.device)
++            if not hasattr(self, "vad"):
++                self.vad = SpeechGate(
++                    "assets/silero_vad",
++                    self.gui_config.vad_threshold,
++                    self.gui_config.vad_hold,
++                )
++            self.vad.set_params(self.gui_config.vad_threshold, self.gui_config.vad_hold)
++            self.vad.reset()
+             self.start_stream()
+ 
+         def start_stream(self):
+@@ -903,6 +967,8 @@ if __name__ == "__main__":
+                         160:
+                     ]
+                 )
++            # speech gate: analyse the newest 16 kHz audio (exactly what the model receives)
++            self.vad.push(self.input_wav_res[-self.block_frame_16k :].cpu().numpy())
+             # infer
+             if self.function == "vc":
+                 infer_wav = self.rvc.infer(
+@@ -995,16 +1061,31 @@ if __name__ == "__main__":
+             self.sola_buffer[:] = infer_wav[
+                 self.block_frame : self.block_frame + self.sola_buffer_frame
+             ]
++            out_wav = infer_wav[: self.block_frame]
++            if self.function == "vc" and self.gui_config.use_vad:
++                # The emitted block is frames [skip_head, skip_head + block) of the
++                # input_wav_res window; the VAD has decisions up to the window end,
++                # which gives the gate its pre-roll lookahead.
++                window_frames = self.input_wav_res.shape[0] // 160
++                first_frame = self.vad.samples_in // 160 - window_frames + self.skip_head
++                gain = self.vad.gain_curve(
++                    first_frame, self.block_frame // self.zc, self.zc
++                )
++                out_wav = out_wav * torch.from_numpy(gain).to(out_wav.device)
+             outdata[:] = (
+-                infer_wav[: self.block_frame]
+-                .repeat(self.gui_config.channels, 1)
+-                .t()
+-                .cpu()
+-                .numpy()
++                out_wav.repeat(self.gui_config.channels, 1).t().cpu().numpy()
+             )
+             total_time = time.perf_counter() - start_time
+             if flag_vc:
+                 self.window["infer_time"].update(int(total_time * 1000))
++                self.window["vad_state"].update(
++                    (
++                        ("open" if self.vad.last_open else "muted")
++                        + " p=%.2f" % self.vad.last_prob
++                    )
++                    if self.gui_config.use_vad and self.function == "vc"
++                    else "off"
++                )
+             printt("Infer time: %.2f", total_time)
+ 
+         def update_devices(self, hostapi_name=None):
