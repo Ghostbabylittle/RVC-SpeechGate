@@ -6,7 +6,7 @@ A drop-in speech gate for the **realtime GUI** of
 > Unofficial add-on. Not affiliated with or endorsed by RVC-Project. All credit for RVC
 > itself goes to its authors; this repository only adds the speech gate.
 
-[中文说明](#中文说明)
+English | [简体中文](README_zh.md)
 
 ## The problem
 
@@ -117,6 +117,12 @@ argument to also print how much speech was kept and how much noise was let throu
   through.
 - Only the realtime GUI is gated; the WebUI's offline inference is unchanged.
 
+## Contributors
+
+- **Original RVC Authors:** `liujing04`, `源文雨`, `Ftps` ([RVC-Project/Retrieval-based-Voice-Conversion-WebUI](https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI))
+- **Project Author:** [Ghostbabylittle](https://github.com/Ghostbabylittle)
+- **Contributors:** Claude, Antigravity
+
 ## Credits and licenses
 
 - [RVC-Project/Retrieval-based-Voice-Conversion-WebUI](https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI):
@@ -128,35 +134,3 @@ argument to also print how much speech was kept and how much noise was let throu
 See [`LICENSE`](LICENSE) and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). As with RVC
 itself, whoever uses the software or distributes voices made with it bears full responsibility
 for them.
-
----
-
-## 中文说明
-
-**问题：** RVC 实时变声会把麦克风听到的**任何**声音都转换成人声——键盘鼠标声、风吹麦克风、
-停顿时的底噪，都会变成怪声、机器人语音或含糊不清的"语言"。RVC 本身无法判断声音是不是人声；
-自带的"响应阈值"只看音量，"降噪"又会损伤真实人声。
-
-**本补丁：** 用 [Silero VAD](https://github.com/snakers4/silero-vad) 判断是否有人在说话，
-没有人声时把**变声输出**平滑静音。
-
-- 不处理你的人声：模型仍然收到完整原始音频，门限只决定何时放出变声结果。
-- 保持（hold）：说话结束后继续打开一段时间（默认 300 ms），不切字尾。
-- 预开（pre-roll）：在检测到人声前最多提前 120 ms 打开，不切第一个字。
-- 10 ms 淡入 / 80 ms 淡出，无爆音；不增加延迟。
-
-**安装：** 按你的 RVC 版本选择文件夹：
-
-- 2024 年 6 月发布包（实时界面是 `gui_v1.py`，用 `go-realtime-gui.bat` 启动）→ `for-RVC-2024-06-package/`
-- GitHub 最新 main（2026 重构版，实时界面是 `realtime_gui.py`，用 `go-realtime_gui.bat` 启动）→ `for-RVC-latest-main/`
-
-先备份实时界面文件，再把对应文件夹里的**全部内容**复制到 RVC 目录（有启动脚本的那个目录）并覆盖，
-然后照常启动。界面文件改过的话，可以在 RVC 目录里用 `git apply` 应用 `docs/` 下对应的补丁，
-再只复制 `tools/` 和 `assets/`。
-
-**使用：** "响度因子"下方新增 **Speech gate (VAD)** 开关、**VAD threshold**（阈值，默认 0.5）、
-**VAD hold (ms)**（保持时间，默认 300）。界面底部 **VAD:** 实时显示 open/muted 和人声概率。
-噪音仍漏过 → 阈值调到 0.6–0.7；轻声被静音 → 阈值调到 0.3–0.4 或加大保持时间。
-"淡入淡出长度"设为 0.15 s 可给预开留出更多前瞻。
-
-非官方补丁，与 RVC-Project 无关。使用者及传播生成声音者自负全部责任。
