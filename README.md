@@ -121,7 +121,7 @@ argument to also print how much speech was kept and how much noise was let throu
 
 - **Original RVC Authors:** `liujing04`, `源文雨`, `Ftps` ([RVC-Project/Retrieval-based-Voice-Conversion-WebUI](https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI))
 - **Project Author:** [Ghostbabylittle](https://github.com/Ghostbabylittle)
-- **Contributors:** Claude, Antigravity
+- **Contributors:** Claude, Gemini
 
 ## Credits and licenses
 

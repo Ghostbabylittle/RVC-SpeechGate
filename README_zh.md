@@ -103,7 +103,7 @@ RVC 实时变声会把听到的**任何**声音都转换成人声：键盘敲击
 
 - **原始 RVC 作者：** `liujing04`、`源文雨`、`Ftps`（[RVC-Project/Retrieval-based-Voice-Conversion-WebUI](https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI)）
 - **本项目作者：** [Ghostbabylittle](https://github.com/Ghostbabylittle)
-- **协作者：** Claude、Antigravity
+- **协作者：** Claude、Gemini
 
 ## 致谢与许可
 
