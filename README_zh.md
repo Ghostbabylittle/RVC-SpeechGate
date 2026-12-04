@@ -99,12 +99,6 @@ RVC 实时变声会把听到的**任何**声音都转换成人声：键盘敲击
 - 紧邻单词开口前（120 ms 预开窗口内）的呼吸声或唇齿音可能会被一并放出。
 - 仅实时变声界面（realtime GUI）启用了该门限；WebUI 的离线推理保持不变。
 
-## 贡献者
-
-- **原始 RVC 作者：** `liujing04`、`源文雨`、`Ftps`（[RVC-Project/Retrieval-based-Voice-Conversion-WebUI](https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI)）
-- **本项目作者：** [Ghostbabylittle](https://github.com/Ghostbabylittle)
-- **协作者：** Claude、Gemini
-
 ## 致谢与许可
 
 - [RVC-Project/Retrieval-based-Voice-Conversion-WebUI](https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI)：`gui_v1.py` 与 `realtime_gui.py` 为在 RVC 原文件基础上添加人声门限后的衍生文件（MIT 协议）。

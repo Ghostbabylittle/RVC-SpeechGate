@@ -117,12 +117,6 @@ argument to also print how much speech was kept and how much noise was let throu
   through.
 - Only the realtime GUI is gated; the WebUI's offline inference is unchanged.
 
-## Contributors
-
-- **Original RVC Authors:** `liujing04`, `源文雨`, `Ftps` ([RVC-Project/Retrieval-based-Voice-Conversion-WebUI](https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI))
-- **Project Author:** [Ghostbabylittle](https://github.com/Ghostbabylittle)
-- **Contributors:** Claude, Gemini
-
 ## Credits and licenses
 
 - [RVC-Project/Retrieval-based-Voice-Conversion-WebUI](https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI):
